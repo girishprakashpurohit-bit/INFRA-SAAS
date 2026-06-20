@@ -1,0 +1,80 @@
+{
+  "t3.micro": {
+    "vcpu": 2,
+    "ram_gb": 1,
+    "price_per_hr": 0.0104,
+    "region": "us-east-1"
+  },
+  "t3.small": {
+    "vcpu": 2,
+    "ram_gb": 2,
+    "price_per_hr": 0.0208,
+    "region": "us-east-1"
+  },
+  "t3.medium": {
+    "vcpu": 2,
+    "ram_gb": 4,
+    "price_per_hr": 0.0416,
+    "region": "us-east-1"
+  },
+  "t3.large": {
+    "vcpu": 2,
+    "ram_gb": 8,
+    "price_per_hr": 0.0832,
+    "region": "us-east-1"
+  },
+  "m5.large": {
+    "vcpu": 2,
+    "ram_gb": 8,
+    "price_per_hr": 0.096,
+    "region": "us-east-1"
+  },
+  "m5.xlarge": {
+    "vcpu": 4,
+    "ram_gb": 16,
+    "price_per_hr": 0.192,
+    "region": "us-east-1"
+  },
+  "m5.2xlarge": {
+    "vcpu": 8,
+    "ram_gb": 32,
+    "price_per_hr": 0.384,
+    "region": "us-east-1"
+  },
+  "c5.large": {
+    "vcpu": 2,
+    "ram_gb": 4,
+    "price_per_hr": 0.085,
+    "region": "us-east-1"
+  },
+  "c5.xlarge": {
+    "vcpu": 4,
+    "ram_gb": 8,
+    "price_per_hr": 0.17,
+    "region": "us-east-1"
+  },
+  "r5.large": {
+    "vcpu": 2,
+    "ram_gb": 16,
+    "price_per_hr": 0.126,
+    "region": "us-east-1"
+  },
+  "r5.xlarge": {
+    "vcpu": 4,
+    "ram_gb": 32,
+    "price_per_hr": 0.252,
+    "region": "us-east-1"
+  },
+  "g4dn.xlarge": {
+    "vcpu": 4,
+    "ram_gb": 16,
+    "price_per_hr": 0.526,
+    "region": "us-east-1"
+  },
+  "p3.2xlarge": {
+    "vcpu": 8,
+    "ram_gb": 61,
+    "price_per_hr": 3.06,
+    "region": "us-east-1"
+  }
+}
