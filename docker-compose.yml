@@ -1,5 +1,3 @@
-version: "3.9"
-
 services:
   # Member 1 — Agent Service
   agent:

@@ -39,4 +39,7 @@ async def analyze(req: AnalyzeRequest):
             recommended=options[0].name if options else "none",
         )
     except Exception as e:
+        import traceback
+        print(f"ERROR in /analyze: {type(e).__name__}: {str(e)}")
+        traceback.print_exc()
         raise HTTPException(status_code=500, detail=str(e))

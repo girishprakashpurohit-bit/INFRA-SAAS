@@ -11,40 +11,125 @@ load_dotenv()
 
 # --- Structured output schema (what we extract from the user's description) ---
 SYSTEM_PROMPT = """You are an infrastructure architect. Extract structured requirements
-from the user's description. Return ONLY valid JSON matching this schema:
+from the user's description.
+
+Return ONLY valid JSON matching this schema exactly. Do not include markdown fences,
+backticks, explanation text, or any content outside the JSON object.
+
+Output schema:
 {
   "daily_users": <int>,
-  "latency_ms": <int>,           // max acceptable latency
-  "use_case": <string>,          // e.g. "rag_pipeline", "api_server", "ml_training"
+  "latency_ms": <int>,
+  "use_case": <string>,
   "needs_gpu": <bool>,
-  "data_storage_gb": <int>,      // estimated storage needed
-  "availability": <string>       // "standard" | "high" | "critical"
+  "data_storage_gb": <int>,
+  "availability": <string>
 }
-If a value is not mentioned, use a sensible default."""
+
+If a value is not mentioned, use a sensible default.
+
+Example output:
+{
+  "daily_users": 10000,
+  "latency_ms": 2000,
+  "use_case": "rag_pipeline",
+  "needs_gpu": false,
+  "data_storage_gb": 100,
+  "availability": "high"
+}
+"""
 
 
 async def parse_requirements(description: str) -> dict:
     """
     Calls the LLM to parse free-form text into structured constraints.
-    Falls back to a rule-based parser if OPENAI_API_KEY is not set.
+    Falls back to a rule-based parser only if the OpenAI API is unavailable or if
+    the response cannot be parsed as valid JSON.
     """
     api_key = os.getenv("OPENAI_API_KEY")
 
     if api_key:
-        # Real LLM path — requires OPENAI_API_KEY in .env
-        from langchain_openai import ChatOpenAI
-        from langchain.schema import SystemMessage, HumanMessage
+        try:
+            from langchain_openai import ChatOpenAI
+            from langchain.schema import SystemMessage, HumanMessage
 
-        llm = ChatOpenAI(model="gpt-4o-mini", temperature=0)
-        messages = [
-            SystemMessage(content=SYSTEM_PROMPT),
-            HumanMessage(content=description),
-        ]
-        response = await llm.ainvoke(messages)
-        return json.loads(response.content)
+            llm = ChatOpenAI(model="gpt-4o-mini", temperature=0)
+            messages = [
+                SystemMessage(content=SYSTEM_PROMPT),
+                HumanMessage(content=description),
+            ]
+            response = await llm.ainvoke(messages)
+            content = response.content.strip()
+            json_text = _extract_json_from_text(content)
+            return json.loads(json_text)
+        except Exception as e:
+            print(f"LLM parsing failed ({type(e).__name__}: {str(e)}). Raw response:\n{response.content if 'response' in locals() else 'NO RESPONSE'}")
+            print("Falling back to rule-based parser")
+            return _rule_based_parse(description)
     else:
-        # Fallback: rule-based parser (works without any API key — great for learning)
         return _rule_based_parse(description)
+
+
+def _extract_json_from_text(text: str) -> str:
+    """Extract and repair the first JSON object from the LLM response."""
+    import re
+
+    cleaned = text.strip()
+
+    if "```json" in cleaned:
+        cleaned = cleaned.split("```json", 1)[1]
+    elif "```" in cleaned:
+        cleaned = cleaned.split("```", 1)[1]
+    cleaned = cleaned.strip()
+
+    # Remove comments and markdown leftovers
+    cleaned = re.sub(r"//.*?$", "", cleaned, flags=re.MULTILINE)
+    cleaned = re.sub(r"/\*.*?\*/", "", cleaned, flags=re.DOTALL).strip()
+
+    start = cleaned.find("{")
+    if start < 0:
+        raise ValueError("No JSON object found in LLM response")
+    cleaned = cleaned[start:]
+
+    # Find the first balanced JSON object
+    depth = 0
+    in_string = False
+    escape = False
+    end_index = None
+    for index, char in enumerate(cleaned):
+        if escape:
+            escape = False
+            continue
+        if char == "\\":
+            escape = True
+            continue
+        if char == '"':
+            in_string = not in_string
+            continue
+        if in_string:
+            continue
+        if char == "{":
+            depth += 1
+        elif char == "}":
+            depth -= 1
+            if depth == 0:
+                end_index = index + 1
+                break
+
+    if end_index is None:
+        raise ValueError("Could not extract a balanced JSON object from LLM response")
+
+    json_text = cleaned[:end_index].strip()
+
+    # Repair simple JSON formatting issues
+    json_text = re.sub(r",\s*([}\]])", r"\1", json_text)
+    json_text = re.sub(r"(?m)(?P<prefix>[{,\s])(?P<key>[A-Za-z_][A-Za-z0-9_]*)\s*:", r"\g<prefix>\"\g<key>\":", json_text)
+    json_text = re.sub(r"'([^']*)'", r'"\1"', json_text)
+    json_text = re.sub(r"\bNone\b", "null", json_text)
+    json_text = re.sub(r"\bTrue\b", "true", json_text)
+    json_text = re.sub(r"\bFalse\b", "false", json_text)
+
+    return json_text
 
 
 def _rule_based_parse(text: str) -> dict:

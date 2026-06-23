@@ -49,6 +49,7 @@ const EXAMPLES = [
 export default function AnalyzeForm() {
   const [description, setDescription] = useState('')
   const [budget, setBudget] = useState(500)
+  const [region, setRegion] = useState('us-east-1')
   const [result, setResult] = useState(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -60,7 +61,7 @@ export default function AnalyzeForm() {
       const resp = await fetch('/api/analyze', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ description, monthly_budget_usd: Number(budget) }),
+        body: JSON.stringify({ description, monthly_budget_usd: Number(budget), region }),
       })
       if (!resp.ok) throw new Error(await resp.text())
       setResult(await resp.json())
@@ -102,6 +103,17 @@ export default function AnalyzeForm() {
         />
 
         <div style={{ display: 'flex', gap: 12, marginTop: 12, alignItems: 'center' }}>
+          <label style={{ fontSize: 13, color: '#94a3b8' }}>
+            Region
+            <select value={region} onChange={e => setRegion(e.target.value)}
+              style={{ marginLeft: 8, padding: '4px 8px', background: '#0f172a',
+                border: '1px solid #334155', borderRadius: 6, color: '#e2e8f0', fontSize: 13 }}>
+              <option value="us-east-1">us-east-1</option>
+              <option value="us-west-2">us-west-2</option>
+              <option value="eu-west-1">eu-west-1</option>
+              <option value="ap-southeast-1">ap-southeast-1</option>
+            </select>
+          </label>
           <label style={{ fontSize: 13, color: '#94a3b8' }}>
             Monthly budget $
             <input type="number" value={budget} onChange={e => setBudget(e.target.value)}
